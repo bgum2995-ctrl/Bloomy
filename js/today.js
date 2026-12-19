@@ -5,13 +5,14 @@ import { HABITS, WEEKLY, sphereById } from './plan2027.js';
 import { isDone, toggleGoal, planMonth, monthProgress, weekCount } from './goals.js';
 import { esc, MONTHS } from './util.js';
 
-const taskBtn = (id, icon, text, done, attr = 'data-habit') => `
+const taskBtn = (id, icon, text, done, attr = 'data-habit', note = '') => `
   <li>
     <button class="task ${done ? 'done' : ''}" ${attr}="${id}" aria-pressed="${done}">
       <span class="check"></span>
       <span class="task-ico">${icon}</span>
       <span class="task-text">${text}</span>
     </button>
+    ${note ? `<p class="task-note">${esc(note)}</p>` : ''}
   </li>`;
 
 export function renderToday(root) {
@@ -71,7 +72,7 @@ export function renderToday(root) {
       ${early ? '<p>Можно начинать заранее — отметки сохранятся.</p>' : ''}
       <div class="progress"><span style="width:${Math.round((monthDone / list.length) * 100)}%"></span></div>
       <ul class="tasks">
-        ${list.map((t) => taskBtn(t.id, sphereById(t.sphere)?.icon || '💰', esc(t.text), isDone(t.id), 'data-goal')).join('')}
+        ${list.map((t) => taskBtn(t.id, sphereById(t.sphere)?.icon || '💰', esc(t.text), isDone(t.id), 'data-goal', t.note)).join('')}
       </ul>
       <div class="row"><a class="btn" href="#goals">Весь план года →</a></div>
     </section>
