@@ -146,8 +146,13 @@ const mine = (m) => (get('myTasks') || []).filter((t) => t.m === m).map((t) => (
 // Без срока.
 export const someday = () => mine(0);
 
+// Подсказки к задачам: готовый текст, который можно скопировать.
+const NOTES = {
+  's-bio': 'Instagram (до 150 знаков):\nMotion designer 🎬 AI video ads & creatives · Pitch decks\nOpen for projects on Upwork ↓\n\nTikTok (до 80 знаков):\nAI video ads & motion · Pitch decks · Hire me on Upwork ↓'
+};
+
 export function monthTasks(m) {
-  const list = [...mine(m), ...(MONTH_TASKS[m] || []).map(([id, sphere, text, badge]) => ({ id, sphere, text, badge }))];
+  const list = [...mine(m), ...(MONTH_TASKS[m] || []).map(([id, sphere, text, badge]) => ({ id, sphere, text, badge, note: NOTES[id] }))];
   list.push({ id: `f-topic-${m}`, sphere: 'figma', text: `Figma: ${FIGMA_TOPICS[m]}` });
   if (PRINT_TOPICS[m]) list.push({ id: `p-learn-${m}`, sphere: 'print', text: PRINT_TOPICS[m] });
   ART_STEPS.forEach(([id, text]) => list.push({ id: `${id}-${m}`, sphere: 'art', text }));

@@ -10,6 +10,7 @@ const goalItem = (t) => `
       <span class="task-ico">${sphereById(t.sphere)?.icon || '💰'}</span>
       <span class="task-text">${esc(t.text)}${t.badge ? ` <span class="badge-mini" title="Веха года">${t.badge}</span>` : ''}</span>
     </button>
+    ${t.note ? `<p class="task-note">${esc(t.note)}</p>` : ''}
     ${t.mine ? `<button class="swap" data-del="${t.id}" aria-label="Удалить задачу" title="Удалить">✕</button>` : ''}
   </li>`;
 
