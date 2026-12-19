@@ -1,5 +1,6 @@
 import { getDay, updateDay } from './storage.js';
 import { renderFlowerCard } from './flower.js';
+import { renderBoard, bindBoard } from './board.js';
 import { renderReminders, bindReminders } from './reminders.js';
 import { HABITS, WEEKLY, sphereById } from './plan2027.js';
 import { isDone, toggleGoal, planMonth, monthProgress, weekCount } from './goals.js';
@@ -26,6 +27,7 @@ export function renderToday(root) {
   const monthName = MONTHS[m - 1];
 
   root.innerHTML = `
+    ${renderBoard()}
     ${renderReminders()}
     ${renderFlowerCard()}
 
@@ -80,6 +82,7 @@ export function renderToday(root) {
 
   const rerender = () => renderToday(root);
   bindReminders(root, rerender);
+  bindBoard(root, rerender);
 
   root.querySelectorAll('[data-habit]').forEach((btn) => {
     btn.onclick = () => {
