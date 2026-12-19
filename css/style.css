@@ -504,7 +504,12 @@ body.onboarding .view { padding-bottom: 24px; }
 .list.plain b { display: inline; flex: none; }
 .money-add input[inputmode="numeric"] { max-width: 120px; }
 .money-table .cell { width: 86px; padding: 4px 8px; border: 2px solid var(--pink-soft); border-radius: 10px; font: inherit; font-size: 13px; background: #fff; }
-.money-table tr.is-saved .cell { color: var(--muted); text-decoration: line-through; }
+.money-table .cell.saved { color: var(--muted); text-decoration: line-through; background: var(--mint-soft); }
+.money-table tr.is-current td { background: var(--lav-soft); }
+.fl-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.fl-form input, .fl-form select { min-width: 0; padding: 8px 12px; border: 2px solid var(--pink-soft); border-radius: 999px; font: inherit; background: #fff; }
+.fl-form select { grid-column: 1 / -1; }
+.fl-form .btn { grid-column: 1 / -1; }
 .tasks li { position: relative; }
 .tasks li .swap { font-size: 14px; color: var(--muted); }
 .tasks li:has(.swap) .task { padding-right: 48px; }
@@ -513,3 +518,4 @@ body.onboarding .view { padding-bottom: 24px; }
 .add-task select { padding: 7px 4px; border: 2px solid var(--pink-soft); border-radius: 12px; font: inherit; background: #fff; }
 .badge-check { display: flex; align-items: center; gap: 2px; font-size: 16px; white-space: nowrap; }
 .private { margin-bottom: 16px; }
+.fund .stat-grid b { font-size: 16px; white-space: nowrap; }
