@@ -1,32 +1,39 @@
-import { getAllDays, getSettings, get, set, todayKey } from './storage.js';
+import { getAllDays, get, set, todayKey } from './storage.js';
 import { monthFlower, flowerSVG } from './flower.js';
 import { monthTitle, addDays } from './util.js';
+import { monthTasks } from './plan2027.js';
+import { monthCount } from './goals.js';
 
-// Награды месяца считаются из сохранённых дней.
+// Награды месяца считаются из сохранённых дней и отметок плана.
 export function monthStats(month) {
   const days = getAllDays();
-  const { waterGoal } = getSettings();
   const keys = Object.keys(days).filter((k) => k.startsWith(month));
-  const flower = monthFlower(month);
+  const goals = get('goals');
+  const [y, m] = month.split('-').map(Number);
+  const tasks = y === 2027 ? monthTasks(m) : [];
   return {
-    flower,
-    activeDays: keys.filter((k) => days[k].done?.length).length,
-    fullDays: keys.filter((k) => days[k].cards?.length && days[k].done?.length >= days[k].cards.length).length,
-    waterDays: keys.filter((k) => days[k].water >= waterGoal).length,
+    flower: monthFlower(month),
+    sketch: monthCount('sketch', month),
+    en: monthCount('en', month),
+    kz: monthCount('kz', month),
+    train: monthCount('train', month) + monthCount('yoga', month),
+    planDone: tasks.length && tasks.every((t) => goals[t.id]) ? 1 : 0,
     restCount: keys.reduce((s, k) => s + (days[k].rest || 0), 0),
-    energyDays: keys.filter((k) => days[k].energy != null).length,
-    measured: get('measurements').some((m) => m.date.startsWith(month)),
-    hasData: keys.length > 0
+    wins: keys.reduce((s, k) => s + (days[k].wins?.length || 0), 0),
+    measured: get('measurements').some((x) => x.date.startsWith(month)),
+    hasData: keys.length > 0 || Object.values(goals).some((d) => d.startsWith(month))
   };
 }
 
 export const BADGES = [
   { id: 'bloom', icon: '🌸', name: 'Цветок расцвёл', goal: 'Вырастить цветок до цветения', need: 4, value: (s) => s.flower.stage },
-  { id: 'steady', icon: '🔥', name: 'Постоянство', goal: '20 дней с выполненными заданиями', need: 20, value: (s) => s.activeDays },
-  { id: 'perfect', icon: '⭐', name: 'Идеальные дни', goal: '7 дней, когда выполнено всё', need: 7, value: (s) => s.fullDays },
-  { id: 'water', icon: '💧', name: 'Водный баланс', goal: '20 дней с нормой воды', need: 20, value: (s) => s.waterDays },
+  { id: 'sketch', icon: '🎨', name: 'Рисую', goal: '20 скетчей за месяц', need: 20, value: (s) => s.sketch },
+  { id: 'en', icon: '🇬🇧', name: 'English', goal: '20 дней английского', need: 20, value: (s) => s.en },
+  { id: 'kz', icon: '🇰🇿', name: 'Қазақша', goal: '20 дней казахского', need: 20, value: (s) => s.kz },
+  { id: 'train', icon: '💪', name: 'Сильная', goal: '12 тренировок за месяц (зал, йога, прогулки)', need: 12, value: (s) => s.train },
+  { id: 'plan', icon: '✅', name: 'План месяца', goal: 'Все задачи месяца выполнены', need: 1, value: (s) => s.planDone },
+  { id: 'wins', icon: '✨', name: 'Мои победы', goal: '10 записей в дневнике побед', need: 10, value: (s) => s.wins },
   { id: 'rest', icon: '🧘‍♀️', name: 'Умею отдыхать', goal: '10 пауз отдыха', need: 10, value: (s) => s.restCount },
-  { id: 'listen', icon: '🔋', name: 'Слышу себя', goal: '25 утренних отметок энергии', need: 25, value: (s) => s.energyDays },
   { id: 'measure', icon: '📏', name: 'Замеры сделаны', goal: 'Записать замеры за месяц', need: 1, value: (s) => (s.measured ? 1 : 0) }
 ];
 

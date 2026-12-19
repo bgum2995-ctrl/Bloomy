@@ -1,32 +1,37 @@
-import { getAllDays, todayKey } from './storage.js';
+import { getAllDays, get, todayKey } from './storage.js';
 import { monthFlower, flowerSVG, renderFlowerCard } from './flower.js';
 import { monthBadges, badgeHTML } from './rewards.js';
-import { monthTitle, longDate } from './util.js';
-import { MILESTONES } from './activity.js';
-import { get } from './storage.js';
+import { monthTitle, longDate, esc, MONTHS } from './util.js';
+import { milestones } from './plan2027.js';
+import { doneDate } from './goals.js';
 
 export function renderShelf(root) {
   const current = todayKey().slice(0, 7);
-  const months = [...new Set(Object.keys(getAllDays()).map((k) => k.slice(0, 7)))]
+  const months = [...new Set([...Object.keys(getAllDays()), ...Object.values(get('goals'))].map((k) => k.slice(0, 7)))]
     .filter((m) => m < current)
     .sort()
     .reverse();
+  const MILESTONES = milestones();
+  const got = MILESTONES.filter((m) => doneDate(m.id)).length;
 
   root.innerHTML = `
+    ${renderFlowerCard()}
+
     <section class="card">
       <h2>Награды этого месяца</h2>
       <p>Выполни условие до конца месяца — награда встанет на полку вместе с цветком.</p>
       <div class="badges">${monthBadges(current).map((b) => badgeHTML(b, true)).join('')}</div>
     </section>
 
-    ${renderFlowerCard()}
-
     <section class="card">
-      <h2>Вехи серии</h2>
-      <p>Награды за дни активности подряд — остаются навсегда.</p>
+      <div class="checklist-head">
+        <h2>Вехи 2027</h2>
+        <span class="counter">${got} / ${MILESTONES.length}</span>
+      </div>
+      <p>Большие шаги года — открываются, когда отмечаешь задачу в плане. Свою задачу можно сделать вехой в «Целях».</p>
       <div class="badges">${MILESTONES.map((m) => {
-        const got = get('milestones').find((h) => h.n === m.n);
-        return `<div class="badge ${got ? 'earned' : ''}"><span class="badge-ico">${m.icon}</span><b>${m.name}</b><small>${got ? longDate(got.date) : `${m.n} дней подряд`}</small></div>`;
+        const date = doneDate(m.id);
+        return `<div class="badge ${date ? 'earned' : ''}"><span class="badge-ico">${m.badge}</span><b>${esc(m.text)}</b><small>${date ? longDate(date) : m.month ? MONTHS[m.month - 1] : 'без срока'}</small></div>`;
       }).join('')}</div>
     </section>
 

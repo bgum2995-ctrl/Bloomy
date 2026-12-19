@@ -1,4 +1,4 @@
-import { getAllDays, todayKey } from './storage.js';
+import { getAllDays, get, todayKey } from './storage.js';
 import { plural } from './util.js';
 
 // Цветок месяца: растёт от выполненных заданий за месяц, подсыхает от пропущенных дней.
@@ -6,11 +6,11 @@ import { plural } from './util.js';
 
 const STAGES = [
   { min: 0, name: 'Семечко' },
-  { min: 3, name: 'Росток' },
-  { min: 12, name: 'Молодой листочек' },
-  { min: 28, name: 'Бутон' },
-  { min: 50, name: 'Цветёт' },
-  { min: 80, name: 'Пышное цветение' }
+  { min: 5, name: 'Росток' },
+  { min: 20, name: 'Молодой листочек' },
+  { min: 45, name: 'Бутон' },
+  { min: 80, name: 'Цветёт' },
+  { min: 120, name: 'Пышное цветение' }
 ];
 
 // Цвет лепестков меняется каждый месяц — у каждого месяца свой цветок.
@@ -21,9 +21,9 @@ const PALETTES = [
 
 const DRY_TEXT = [
   'Цветок полит и доволен 💧',
-  'Цветку немного не хватает заботы — выполни хотя бы одно задание',
-  'Листики подсыхают… одно задание сегодня поможет',
-  'Цветок совсем засох — но он оживёт, если вернуться к заданиям 🌱'
+  'Цветку немного не хватает заботы — отметь хотя бы одно дело',
+  'Листики подсыхают… одно дело сегодня поможет',
+  'Цветок совсем засох — но он оживёт, если вернуться к целям 🌱'
 ];
 
 const shiftKey = (key, days) => {
@@ -31,11 +31,14 @@ const shiftKey = (key, days) => {
   return todayKey(new Date(y, m - 1, d + days));
 };
 
+// Очки месяца: ежедневные отметки + задачи плана, отмеченные в этом месяце.
 export function monthPoints(month) {
   const days = getAllDays();
-  return Object.keys(days)
+  const daily = Object.keys(days)
     .filter((k) => k.startsWith(month))
     .reduce((sum, k) => sum + (days[k].done?.length ?? 0), 0);
+  const goals = Object.values(get('goals') || {}).filter((d) => d.startsWith(month)).length;
+  return daily + goals;
 }
 
 export function stageFor(points) {
@@ -56,13 +59,14 @@ export function getFlower(date = new Date()) {
   const days = getAllDays();
   const today = todayKey(date);
   const month = today.slice(0, 7);
-  const doneOn = (k) => (days[k]?.done?.length ?? 0);
+  const goalDays = new Set(Object.values(get('goals') || {}));
+  const doneOn = (k) => (days[k]?.done?.length ?? 0) + (goalDays.has(k) ? 1 : 0);
 
   const points = monthPoints(month);
 
   // Пропуски считаем подряд со вчерашнего дня, но не раньше первого дня в приложении
   // и не раньше начала месяца (новый цветок начинает с чистого листа).
-  const first = Object.keys(days).filter((k) => doneOn(k) > 0 || days[k].energy != null || days[k].water > 0).sort()[0];
+  const first = [...Object.keys(days), ...goalDays].filter((k) => doneOn(k) > 0).sort()[0];
   let missed = 0;
   if (doneOn(today) === 0 && first) {
     for (let k = shiftKey(today, -1); k >= first && k.startsWith(month) && doneOn(k) === 0; k = shiftKey(k, -1)) {
@@ -149,7 +153,7 @@ export function flowerSVG({ stage, dry, palette }) {
 
 export function renderFlowerCard() {
   const f = getFlower();
-  const hint = f.toNext ? `До следующей стадии: ${f.toNext} ${plural(f.toNext, ['задание', 'задания', 'заданий'])}` : 'Цветок вырос полностью 🌸';
+  const hint = f.toNext ? `До следующей стадии: ${f.toNext} ${plural(f.toNext, ['отметка', 'отметки', 'отметок'])}` : 'Цветок вырос полностью 🌸';
   return `
     <section class="card flower dry-${f.dry}">
       <div class="flower-pic">${flowerSVG(f)}</div>

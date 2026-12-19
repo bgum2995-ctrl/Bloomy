@@ -478,3 +478,38 @@ body.onboarding .view { padding-bottom: 24px; }
 
 .tab { font-size: 11px; }
 .measure-hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+/* Цели 2027 */
+.goals-hero { background: linear-gradient(160deg, var(--lav-soft), var(--pink-soft)); }
+.spheres { display: grid; grid-template-columns: 1fr; gap: 0; }
+.sphere h3 { margin: 0; font-size: 17px; }
+.sphere p { margin: 6px 0 0; }
+.month { border-top: 1px solid var(--pink-soft); padding: 10px 0; }
+.month:first-of-type { border-top: 0; }
+.month summary { display: flex; justify-content: space-between; align-items: baseline; cursor: pointer; list-style: none; padding: 4px 0; }
+.month summary::-webkit-details-marker { display: none; }
+.month summary b::before { content: "▸ "; color: var(--pink); }
+.month[open] summary b::before { content: "▾ "; }
+.month .tasks { margin-top: 8px; }
+.badge-mini { font-size: 14px; }
+.week-n { color: var(--pink); margin-left: 4px; }
+.wins li span { overflow-wrap: anywhere; }
+
+/* Деньги */
+.money-goal { margin-top: 14px; }
+.money-goal small { color: var(--muted); font-size: 13px; }
+.money-table td:first-child { width: 28px; }
+.money-table input { width: 18px; height: 18px; accent-color: var(--mint); }
+.money-table tr.is-saved td:nth-child(2) { color: var(--muted); text-decoration: line-through; }
+.list.plain b { display: inline; flex: none; }
+.money-add input[inputmode="numeric"] { max-width: 120px; }
+.money-table .cell { width: 86px; padding: 4px 8px; border: 2px solid var(--pink-soft); border-radius: 10px; font: inherit; font-size: 13px; background: #fff; }
+.money-table tr.is-saved .cell { color: var(--muted); text-decoration: line-through; }
+.tasks li { position: relative; }
+.tasks li .swap { font-size: 14px; color: var(--muted); }
+.tasks li:has(.swap) .task { padding-right: 48px; }
+.add-task { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.add-task input[name="text"] { flex: 1; min-width: 0; padding: 8px 12px; border: 2px solid var(--pink-soft); border-radius: 999px; font: inherit; }
+.add-task select { padding: 7px 4px; border: 2px solid var(--pink-soft); border-radius: 12px; font: inherit; background: #fff; }
+.badge-check { display: flex; align-items: center; gap: 2px; font-size: 16px; white-space: nowrap; }
+.private { margin-bottom: 16px; }

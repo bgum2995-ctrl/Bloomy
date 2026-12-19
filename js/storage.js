@@ -5,14 +5,21 @@ const KEY = 'bloomy:v1';
 const defaults = () => ({
   version: 1,
   settings: { waterGoal: 2000, glassSize: 250 },
-  days: {}, // 'YYYY-MM-DD' -> { water, energy, done, cards, swapped, rest, acts: [{ a, min }] }
+  days: {}, // 'YYYY-MM-DD' -> { done: [id привычек], wins: [], rest, ... старые поля }
   cycle: { starts: [], length: 28, period: 5 },
   measurements: [], // { date, weight, arms, belly, waist, glutes, thigh }
   doctors: [], // { id, name, every, last }
   seenRewards: [], // месяцы 'YYYY-MM', итоги которых уже показаны
   profile: null, // ответы анкеты; { skipped: true } — анкету пропустили
   custom: [], // свои активности { id, name }
-  milestones: [] // вехи серии { n, date }
+  milestones: [], // вехи серии { n, date } (из старой версии)
+  goals: {}, // задачи плана 2027: id -> 'YYYY-MM-DD', когда отмечена
+  myTasks: [], // свои задачи плана { id, m, sphere, text, badge }
+  // Деньги вписываются в приложении и не попадают в код:
+  // salary; fixed/events: [{ id, name, sum }]; funds: [{ id, name, start, target }] — накопления;
+  // plan: 'YYYY-MM' -> { fundId: сумма }; saved: 'YYYY-MM' -> true;
+  // flGoals: [{ id, name, sum }] — на что идёт фриланс по порядку; freelance: [{ id, date, amount, note }]
+  money: { salary: 0, fixed: [], events: [], funds: [], plan: {}, saved: {}, flGoals: [], freelance: [] }
 });
 
 let state = load();
@@ -33,7 +40,8 @@ function merge(data) {
     ...base,
     ...data,
     settings: { ...base.settings, ...data.settings },
-    cycle: { ...base.cycle, ...data.cycle }
+    cycle: { ...base.cycle, ...data.cycle },
+    money: { ...base.money, ...data.money }
   };
 }
 
@@ -62,7 +70,7 @@ export function updateSettings(patch) {
 }
 
 export function getDay(key = todayKey()) {
-  return { water: 0, energy: null, done: [], cards: null, swapped: false, rest: 0, acts: [], ...state.days[key] };
+  return { done: [], wins: [], rest: 0, ...state.days[key] };
 }
 
 export function updateDay(patch, key = todayKey()) {
@@ -74,7 +82,7 @@ export function getAllDays() {
   return state.days;
 }
 
-// Разделы целиком: cycle, measurements, doctors, seenRewards, profile, custom, milestones.
+// Разделы целиком: measurements, doctors, seenRewards, goals, money.
 export const get = (part) => state[part];
 
 export function set(part, value) {
