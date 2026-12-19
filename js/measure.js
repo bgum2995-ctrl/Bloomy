@@ -1,5 +1,4 @@
-import { get, set, todayKey, updateSettings } from './storage.js';
-import { getProfile, isPregnant, waterByWeight } from './profile.js';
+import { get, set, todayKey } from './storage.js';
 import { backLink, shortDate, longDate, addDays, parseKey } from './util.js';
 
 export const FIELDS = [
@@ -139,8 +138,6 @@ export function renderMeasure(root) {
     FIELDS.forEach((f) => delete keep[f.id]);
     set('measurements', [...all.filter((m) => !replaced.includes(m)), { ...keep, ...row }]);
     editing = null;
-    // норма воды «по весу» обновляется вместе с новым весом
-    if (row.weight && getProfile()?.waterAuto) updateSettings({ waterGoal: waterByWeight(row.weight, isPregnant()) });
     renderMeasure(root);
   };
 

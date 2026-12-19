@@ -2,11 +2,9 @@ import { exportData, importData, todayKey } from './storage.js';
 import { getReminders } from './reminders.js';
 
 const ITEMS = [
-  ['cycle', '🌙', 'Цикл', 'День цикла и самочувствие'],
   ['rest', '🧘‍♀️', 'Отдых', 'Дыхание, пауза, идеи'],
   ['measure', '📏', 'Замеры', 'Таблица и график'],
-  ['health', '🩺', 'Здоровье', 'Врачи и анализы'],
-  ['welcome', '📝', 'Анкета', 'Пройти заново и обновить программу']
+  ['health', '🩺', 'Здоровье', 'Врачи и анализы']
 ];
 
 export function renderMore(root) {
