@@ -12,10 +12,13 @@ const TILES = [
   { id: 'money', icon: '💰', name: 'Деньги', text: 'Копилки и накопления на год.' }
 ];
 
+// Широкие плитки, чтобы 10 штук ровно легли в сетку 3 × 4.
+const WIDE = ['health', 'money'];
+
 const BG = {
   health: ['#fde4ec', '#f4a6bd'], care: ['#fff0f6', '#f7b6d2'], art: ['#fff4d6', '#ffc49b'],
   print: ['#e4f1fb', '#9cc9ee'], figma: ['#efe8fa', '#c9b6e8'], work: ['#e3f3e7', '#a8d5b4'],
-  lang: ['#e4f1fb', '#c9b6e8'], fun: ['#ffeadb', '#f4a6bd'], money: ['#fff4d6', '#a8d5b4']
+  lang: ['#e4f1fb', '#c9b6e8'], drive: ['#e3f3e7', '#9cc9ee'], fun: ['#ffeadb', '#f4a6bd'], money: ['#fff4d6', '#a8d5b4']
 };
 
 // Картинки держим в памяти как object URL, чтобы экран рисовался сразу.
@@ -66,7 +69,7 @@ export function renderBoard() {
         ${TILES.map((t) => {
           const p = progress(t.id);
           return `
-            <button class="wish ${urls[t.id] ? 'has-pic' : ''}" data-wish="${t.id}" style="${tileStyle(t.id)}">
+            <button class="wish ${WIDE.includes(t.id) ? 'wide' : ''} ${urls[t.id] ? 'has-pic' : ''}" data-wish="${t.id}" style="${tileStyle(t.id)}">
               ${urls[t.id] ? '' : `<span class="wish-ico">${t.icon}</span>`}
               <span class="wish-name">${esc(t.name)}</span>
               <span class="wish-bar"><span style="width:${p.pct}%"></span></span>
