@@ -69,25 +69,34 @@ const editList = (key, items, fields, row) => `
 const LISTS = {
   funds: [['name', 'Копилка'], ['start', 'Есть ₸', true], ['target', 'Цель ₸', true]],
   flGoals: [['name', 'На что'], ['sum', 'Сумма, ₸', true]],
-  fixed: [['name', 'Расход'], ['sum', 'Сумма, ₸', true]],
-  events: [['name', 'Праздник'], ['sum', 'Сумма, ₸', true]]
+  fixed: [['name', 'Расход'], ['sum', 'Сумма, ₸', true]]
 };
 
 export function renderMoney(root) {
   const money = M();
-  const { funds, flGoals, fixed, events, freelance } = money;
+  const { funds, flGoals, freelance } = money;
   const ci = curIndex();
   const ck = mk(ci);
   const autoSum = freelance.filter((f) => !f.to || f.to === 'auto').reduce((s, f) => s + f.amount, 0);
   const earned = freelance.reduce((s, f) => s + f.amount, 0);
-  const fixedSum = fixed.reduce((s, f) => s + f.sum, 0);
 
+  // Прямые платежи на цель фриланса + остальное по порядку.
   let left = autoSum;
   const fl = flGoals.map((g) => {
-    const have = Math.min(g.sum, Math.max(0, left));
-    left -= g.sum;
-    return { ...g, have };
+    const direct = freelance.filter((f) => f.to === `goal:${g.id}`).reduce((s, f) => s + f.amount, 0);
+    const need = Math.max(0, g.sum - direct);
+    const fromAuto = Math.min(need, Math.max(0, left));
+    left -= fromAuto;
+    return { ...g, have: Math.min(g.sum, direct + fromAuto) };
   });
+  const options = `
+    <optgroup label="Копилки">${funds.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</optgroup>
+    ${flGoals.length ? `<optgroup label="Покупки">${flGoals.map((g) => `<option value="goal:${g.id}">${esc(g.name)}</option>`).join('')}</optgroup>` : ''}
+    <option value="auto">По порядку целей фриланса</option>`;
+  const whereTo = (to) => {
+    if (to?.startsWith('goal:')) return flGoals.find((g) => `goal:${g.id}` === to)?.name || 'покупка';
+    return funds.find((x) => x.id === to)?.name || 'по порядку';
+  };
 
   const monthRows = funds.filter((f) => amount(ck, f.id));
   const monthTotal = monthRows.reduce((s, f) => s + amount(ck, f.id), 0);
@@ -106,17 +115,6 @@ export function renderMoney(root) {
           </button></li>`).join('')}</ul>
         ${monthDone >= monthTotal ? '<p class="all-done">Всё отложено в этом месяце 🎉</p>' : '<p class="swap-note">Нажми, когда перевела</p>'}`
         : `<p>${funds.length ? 'На этот месяц плана нет — впиши суммы в «План по месяцам».' : 'Сначала добавь копилки в «План по месяцам» → «Настроить копилки».'}</p>`}
-      <details class="month"><summary><b>💼 Пришло с фриланса</b></summary>
-        <form class="money-add fl-form" data-fl>
-          <input name="amount" inputmode="numeric" placeholder="Сумма, ₸" required>
-          <input name="note" placeholder="Заказ" maxlength="60">
-          <select name="to" aria-label="Куда">
-            <option value="auto">На цели фриланса</option>
-            ${funds.map((f) => `<option value="${f.id}">В «${esc(f.name)}»</option>`).join('')}
-          </select>
-          <button class="btn primary" type="submit">Добавить</button>
-        </form>
-      </details>
     </section>
 
     ${funds.map((f) => {
@@ -163,7 +161,15 @@ export function renderMoney(root) {
 
     <section class="card">
       <h2>Фриланс 💼</h2>
-      <p>Всего пришло: <b>${fmt(earned)} ₸</b>. Без выбранной копилки деньги идут на цели по порядку.</p>
+      <p>Всего пришло: <b>${fmt(earned)} ₸</b></p>
+      <form class="money-add fl-form" data-fl>
+        <input name="amount" inputmode="numeric" placeholder="Сумма, ₸" required>
+        <input name="note" placeholder="Заказ" maxlength="60">
+        <label class="fl-to">Куда кладу
+          <select name="to">${options}</select>
+        </label>
+        <button class="btn primary" type="submit">Добавить</button>
+      </form>
       ${fl.map((g) => `
         <div class="money-goal">
           <div class="checklist-head"><b>${esc(g.name)}</b><span class="counter">${pct(g.have, g.sum)}%</span></div>
@@ -171,28 +177,12 @@ export function renderMoney(root) {
           <small>${fmt(g.have)} из ${fmt(g.sum)} ₸</small>
         </div>`).join('')}
       ${freelance.length ? `<ul class="list plain">${[...freelance].reverse().map((f) => {
-        const fund = funds.find((x) => x.id === f.to);
-        return `<li><span>${shortDate(f.date)} · <b>${fmt(f.amount)} ₸</b>${f.note ? ` · ${esc(f.note)}` : ''} <small>→ ${fund ? esc(fund.name) : 'цели фриланса'}</small></span>
+        return `<li><span>${shortDate(f.date)} · <b>${fmt(f.amount)} ₸</b>${f.note ? ` · ${esc(f.note)}` : ''} <small>→ ${esc(whereTo(f.to))}</small></span>
         <button class="icon-btn" data-fl-del="${f.id}" aria-label="Удалить">✕</button></li>`;
       }).join('')}</ul>` : ''}
-      <details class="month"><summary><b>Цели фриланса по порядку</b></summary>
+      <details class="month"><summary><b>Покупки с фриланса (по порядку)</b></summary>
         ${editList('flGoals', flGoals, LISTS.flGoals, (g) => `${esc(g.name)} <small>· ${fmt(g.sum)}</small>`)}
       </details>
-    </section>
-
-    <section class="card">
-      <h2>Зарплата</h2>
-      <form class="ob-add" data-salary>
-        <input name="salary" inputmode="numeric" placeholder="Зарплата, ₸" value="${money.salary ? fmt(money.salary) : ''}">
-        <button class="btn" type="submit">Сохранить</button>
-      </form>
-      ${editList('fixed', fixed, LISTS.fixed, (f) => `${esc(f.name)} <b>${fmt(f.sum)}</b>`)}
-      ${money.salary ? `<p class="small-note">Остаётся после расходов: <b>${fmt(money.salary - fixedSum)} ₸</b>${monthTotal ? ` · по плану отложить ${fmt(monthTotal)}` : ''}</p>` : ''}
-    </section>
-
-    <section class="card">
-      <h2>Праздники и подарки</h2>
-      ${editList('events', events, LISTS.events, (e) => `${esc(e.name)} <b>${fmt(e.sum)}</b>`)}
     </section>`;
 
   const rerender = () => {
@@ -243,12 +233,6 @@ export function renderMoney(root) {
       rerender();
     };
   });
-
-  root.querySelector('[data-salary]').onsubmit = (e) => {
-    e.preventDefault();
-    save({ salary: num(e.target.salary.value) });
-    rerender();
-  };
 
   root.querySelector('[data-fl]').onsubmit = (e) => {
     e.preventDefault();
