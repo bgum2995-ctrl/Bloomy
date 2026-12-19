@@ -26,7 +26,7 @@ export const HABITS = [
   { id: 'en', icon: '🇬🇧', text: () => 'Английский 20 мин' },
   { id: 'kz', icon: '🇰🇿', text: () => 'Казахский 10–15 мин' },
   { id: 'care', icon: '🧴', text: () => 'Уход за собой' },
-  { id: 'reel', icon: '📲', text: () => 'Выложить моушен-ролик в Instagram и TikTok', skip: (d) => ![1, 3, 5].includes(d.getDay()) }
+  { id: 'reel', icon: '📲', text: () => 'Выложить моушен-ролик в Instagram и TikTok (на английском)', skip: (d) => ![1, 3, 5].includes(d.getDay()) }
 ];
 
 // Цели недели: считаются по отметкам дней с понедельника.
@@ -34,7 +34,7 @@ export const WEEKLY = [
   { id: 'train', icon: '🏋️‍♀️', text: 'Зал', need: 2 },
   { id: 'yoga', icon: '🧘‍♀️', text: 'Йога или прогулка', need: 1 },
   { id: 'talk', icon: '💬', text: 'Разговорная практика (казахский)', need: 1 },
-  { id: 'reels', icon: '🎬', text: 'Рабочий день: 3 моушен-ролика для Instagram', need: 1 }
+  { id: 'reels', icon: '🎬', text: 'Рабочий день: 3 моушен-ролика (текст и хэштеги на английском)', need: 1 }
 ];
 
 // Каждый месяц: тема рисования по шагам и тема Figma.
@@ -78,7 +78,10 @@ const MONTH_TASKS = {
     ['w-research', 'work', 'Upwork: изучить 20 вакансий в двух нишах, выписать ключевые слова'],
     ['w-reg', 'work', 'Upwork: регистрация, фото, верификация, категория Design & Creative'],
     ['w-upwork', 'work', 'Профиль Upwork: заголовок, описание на английском, 15 навыков, ставка', '🧑‍💻'],
-    ['w-catalog', 'work', 'Upwork: 2 услуги в Project Catalog — AI video ad и Pitch deck']
+    ['w-catalog', 'work', 'Upwork: 2 услуги в Project Catalog — AI video ad и Pitch deck'],
+    ['s-bio', 'work', 'Instagram и TikTok: шапка на английском — кто я, AI video ads и pitch decks, ссылка на Upwork/Behance', '🌍'],
+    ['s-pinned', 'work', 'Instagram и TikTok: закрепить 3 новых поста на английском с лучшими работами'],
+    ['s-captions', 'work', 'Instagram: добавить английский текст в подписи старых постов (русский оставить ниже)']
   ],
   2: [
     ['w-case-v', 'work', 'Кейсы 1–2: видеореклама (кофейня 15 с, косметика A/B)'],
