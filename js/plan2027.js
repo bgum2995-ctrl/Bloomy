@@ -9,7 +9,7 @@ export const SPHERES = [
   { id: 'care', icon: '💅', name: 'Ухоженность и уверенность', text: 'Уход, маникюр, капсульный гардероб, дневник побед.' },
   { id: 'art', icon: '🎨', name: 'Рисование', text: 'Скетч 15–20 мин в день. Тема месяца → 3–5 лучших → 1 чистовик → макет для печати → пост.' },
   { id: 'print', icon: '🖨️', name: 'Печать и магазин', text: 'С нуля: CMYK, вылеты, форматы, Affinity/Illustrator, бумага, самоклейка, виды печати, препресс. Пробная печать в июле, коллекция в октябре, продажи в ноябре. Мини-типография — в 2028.' },
-  { id: 'figma', icon: '🧩', name: 'Figma', text: 'Базу знаю. В январе — список пробелов, дальше одна тема в месяц.' },
+  { id: 'figma', icon: '🧩', name: 'Figma', text: 'Одна тема в месяц, начиная с Auto Layout: от основ к компонентам, переменным, прототипам и своему UI-киту.' },
   { id: 'work', icon: '💼', name: 'Фриланс (Upwork)', text: 'Ниши: ИИ-видеореклама и креативы, презентации/pitch decks. Q1 — 6–8 кейсов, Upwork и Behance; май — 5–10 откликов в неделю; лето — первые заказы и отзывы; осень — поднять ставку.' },
   { id: 'lang', icon: '🗣️', name: 'Языки', text: 'Английский 20 мин в день, казахский 10–15 мин в день + разговорная практика раз в неделю.' },
   { id: 'fun', icon: '🎟️', name: 'Впечатления', text: 'Музей, лекция, мастер-класс по рисованию, выставка — из бюджета на материалы.' }
@@ -44,6 +44,21 @@ const ART_STEPS = [
   ['art-post', 'Опубликовать пост']
 ];
 
+const FIGMA_TOPICS = {
+  1: 'Auto Layout: основы — направление, отступы, gap, hug / fill / fixed',
+  2: 'Auto Layout: продвинутое — wrap, min/max, absolute position, вложенные фреймы',
+  3: 'Constraints и адаптивные макеты',
+  4: 'Компоненты и варианты',
+  5: 'Свойства компонентов: text, boolean, instance swap',
+  6: 'Variables и режимы (светлая / тёмная тема)',
+  7: 'Стили и мини дизайн-система',
+  8: 'Прототипы и Smart Animate',
+  9: 'Интерактивные компоненты',
+  10: 'Dev Mode и передача макетов разработчику',
+  11: 'Плагины и ускорение работы',
+  12: 'Повторение: собрать свой UI-кит'
+};
+
 const PRINT_TOPICS = {
   1: 'Печать: CMYK и цветовые профили',
   2: 'Печать: вылеты и форматы',
@@ -57,7 +72,7 @@ const PRINT_TOPICS = {
 const MONTH_TASKS = {
   1: [
     ['h-before', 'health', 'Замеры и фото «до»', '📸'],
-    ['f-gaps', 'figma', 'Figma: составить список пробелов'],
+    ['f-gaps', 'figma', 'Figma: составить список остальных пробелов'],
     ['w-case-1', 'work', 'Кейсы на английском: 1–2 готовы']
   ],
   2: [
@@ -108,7 +123,7 @@ export const someday = () => mine(0);
 
 export function monthTasks(m) {
   const list = [...mine(m), ...(MONTH_TASKS[m] || []).map(([id, sphere, text, badge]) => ({ id, sphere, text, badge }))];
-  if (m >= 2) list.push({ id: `f-topic-${m}`, sphere: 'figma', text: 'Figma: тема месяца из списка пробелов' });
+  list.push({ id: `f-topic-${m}`, sphere: 'figma', text: `Figma: ${FIGMA_TOPICS[m]}` });
   if (PRINT_TOPICS[m]) list.push({ id: `p-learn-${m}`, sphere: 'print', text: PRINT_TOPICS[m] });
   ART_STEPS.forEach(([id, text]) => list.push({ id: `${id}-${m}`, sphere: 'art', text }));
   list.push({ id: `c-nails-${m}`, sphere: 'care', text: 'Маникюр' });
