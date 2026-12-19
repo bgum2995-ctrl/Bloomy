@@ -19,15 +19,18 @@ const KEYS = Array.from({ length: 12 }, (_, i) => mk(i));
 const amount = (k, id) => num(M().plan[k]?.[id]);
 const isSaved = (k, id) => { const s = M().saved[k]; return s === true || !!s?.[id]; };
 const extraTo = (id) => M().freelance.filter((f) => f.to === id).reduce((s, f) => s + f.amount, 0);
+// Проценты по депозиту: interest [{ id, date, fund, amount }]
+const interestOf = (id) => (M().interest || []).filter((x) => x.fund === id);
 
 // Сколько сейчас в копилке и сколько будет по плану к декабрю.
 export function fundState(f) {
   const savedSum = KEYS.filter((k) => isSaved(k, f.id)).reduce((s, k) => s + amount(k, f.id), 0);
   const plannedSum = KEYS.reduce((s, k) => s + amount(k, f.id), 0);
   const extra = extraTo(f.id);
-  const have = f.start + savedSum + extra;
-  const byDec = f.start + plannedSum + extra;
-  return { have, byDec, left: Math.max(0, f.target - have), gap: Math.max(0, f.target - byDec), extra };
+  const interest = interestOf(f.id).reduce((s, x) => s + x.amount, 0);
+  const have = f.start + savedSum + extra + interest;
+  const byDec = f.start + plannedSum + extra + interest;
+  return { have, byDec, left: Math.max(0, f.target - have), gap: Math.max(0, f.target - byDec), extra, interest };
 }
 
 // Месяц плана: до 2027 года показываем январь.
@@ -128,7 +131,15 @@ export function renderMoney(root) {
             <div><b>${fmt(f.target)}</b><small>цель</small></div>
             <div><b>${fmt(s.left)}</b><small>осталось</small></div>
           </div>
-          <p class="small-note">${s.gap ? `По плану к декабрю ${fmt(s.byDec)} — не хватает ${fmt(s.gap)}` : 'План закрывает цель 🎯'}${s.extra ? ` · с фриланса +${fmt(s.extra)}` : ''}</p>
+          <p class="small-note">${s.gap ? `По плану к декабрю ${fmt(s.byDec)} — не хватает ${fmt(s.gap)}` : 'План закрывает цель 🎯'}${s.extra ? ` · с фриланса +${fmt(s.extra)}` : ''}${s.interest ? ` · проценты +${fmt(s.interest)}` : ''}</p>
+          <details class="month" data-k="int-${f.id}"><summary><b>% Проценты капнули</b></summary>
+            <form class="ob-add money-add" data-int="${f.id}">
+              <input name="amount" inputmode="numeric" placeholder="Сумма, ₸" required>
+              <button class="btn primary" type="submit" aria-label="Добавить">+</button>
+            </form>
+            ${interestOf(f.id).length ? `<ul class="list plain">${[...interestOf(f.id)].reverse().map((x) => `
+              <li><span>${shortDate(x.date)} · <b>+${fmt(x.amount)} ₸</b></span><button class="icon-btn" data-int-del="${x.id}" aria-label="Удалить">✕</button></li>`).join('')}</ul>` : ''}
+          </details>
         </section>`;
     }).join('')}
 
@@ -154,7 +165,7 @@ export function renderMoney(root) {
             </tbody>
           </table>
         </div>` : '<p>Появится, когда добавишь копилки.</p>'}
-      <details class="month" ${funds.length ? '' : 'open'}><summary><b>Настроить копилки</b></summary>
+      <details class="month" data-k="funds" ${funds.length ? '' : 'open'}><summary><b>Настроить копилки</b></summary>
         ${editList('funds', funds, LISTS.funds, (f) => `${esc(f.name)} <small>· было ${fmt(f.start)} → цель ${fmt(f.target)}</small>`)}
       </details>
     </section>
@@ -180,16 +191,16 @@ export function renderMoney(root) {
         return `<li><span>${shortDate(f.date)} · <b>${fmt(f.amount)} ₸</b>${f.note ? ` · ${esc(f.note)}` : ''} <small>→ ${esc(whereTo(f.to))}</small></span>
         <button class="icon-btn" data-fl-del="${f.id}" aria-label="Удалить">✕</button></li>`;
       }).join('')}</ul>` : ''}
-      <details class="month"><summary><b>Покупки с фриланса (по порядку)</b></summary>
+      <details class="month" data-k="fl"><summary><b>Покупки с фриланса (по порядку)</b></summary>
         ${editList('flGoals', flGoals, LISTS.flGoals, (g) => `${esc(g.name)} <small>· ${fmt(g.sum)}</small>`)}
       </details>
     </section>`;
 
   const rerender = () => {
-    const open = [...root.querySelectorAll('details')].map((d) => d.open);
+    const open = new Set([...root.querySelectorAll('details[open]')].map((d) => d.dataset.k));
     const y = window.scrollY;
     renderMoney(root);
-    root.querySelectorAll('details').forEach((d, i) => { d.open = open[i]; });
+    root.querySelectorAll('details[data-k]').forEach((d) => { if (open.has(d.dataset.k)) d.open = true; });
     window.scrollTo(0, y);
   };
 
@@ -230,6 +241,23 @@ export function renderMoney(root) {
       const [key, id] = b.dataset.del.split(':');
       if (!confirm('Удалить?')) return;
       save({ [key]: M()[key].filter((x) => x.id !== id) });
+      rerender();
+    };
+  });
+
+  root.querySelectorAll('[data-int]').forEach((form) => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const sum = num(form.amount.value);
+      if (!sum) return;
+      save({ interest: [...(M().interest || []), { id: uid(), date: todayKey(), fund: form.dataset.int, amount: sum }] });
+      rerender();
+    };
+  });
+  root.querySelectorAll('[data-int-del]').forEach((b) => {
+    b.onclick = () => {
+      if (!confirm('Удалить запись?')) return;
+      save({ interest: (M().interest || []).filter((x) => x.id !== b.dataset.intDel) });
       rerender();
     };
   });

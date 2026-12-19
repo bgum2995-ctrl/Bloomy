@@ -19,7 +19,7 @@ const defaults = () => ({
   // salary; fixed/events: [{ id, name, sum }]; funds: [{ id, name, start, target }] — накопления;
   // plan: 'YYYY-MM' -> { fundId: сумма }; saved: 'YYYY-MM' -> true;
   // flGoals: [{ id, name, sum }] — на что идёт фриланс по порядку; freelance: [{ id, date, amount, note }]
-  money: { salary: 0, fixed: [], events: [], funds: [], plan: {}, saved: {}, flGoals: [], freelance: [] }
+  money: { salary: 0, fixed: [], events: [], funds: [], plan: {}, saved: {}, flGoals: [], freelance: [], interest: [] }
 });
 
 let state = load();
