@@ -149,6 +149,7 @@ export function monthTasks(m) {
   if (PRINT_TOPICS[m]) list.push({ id: `p-learn-${m}`, sphere: 'print', text: PRINT_TOPICS[m] });
   ART_STEPS.forEach(([id, text]) => list.push({ id: `${id}-${m}`, sphere: 'art', text }));
   list.push({ id: `c-nails-${m}`, sphere: 'care', text: 'Маникюр' });
+  if (m >= 4) list.push({ id: `w-behance-${m}`, sphere: 'work', text: 'Behance: 1 новый кейс (из заказа, кейса Upwork или лучшего ролика)' });
   return list;
 }
 
