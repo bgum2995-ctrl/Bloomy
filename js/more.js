@@ -31,7 +31,7 @@ export function renderMore(root) {
 
   root.querySelector('[data-act="export"]').onclick = () => {
     const url = URL.createObjectURL(new Blob([exportData()], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `bloomy-${todayKey()}.json` });
+    const a = Object.assign(document.createElement('a'), { href: url, download: `mira-${todayKey()}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -45,7 +45,7 @@ export function renderMore(root) {
       location.hash = 'today';
     } catch {
       err.hidden = false;
-      err.textContent = 'Не получилось прочитать файл — это точно копия Bloomy?';
+      err.textContent = 'Не получилось прочитать файл — это точно копия Mira?';
     }
   };
 }
