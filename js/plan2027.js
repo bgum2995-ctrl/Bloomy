@@ -25,14 +25,16 @@ export const HABITS = [
   { id: 'sketch', icon: '🎨', text: (d) => `Скетч 15–20 мин · ${SKETCH[d.getDay()].toLowerCase()}`, skip: (d) => d.getDay() === 0 },
   { id: 'en', icon: '🇬🇧', text: () => 'Английский 20 мин' },
   { id: 'kz', icon: '🇰🇿', text: () => 'Казахский 10–15 мин' },
-  { id: 'care', icon: '🧴', text: () => 'Уход за собой' }
+  { id: 'care', icon: '🧴', text: () => 'Уход за собой' },
+  { id: 'reel', icon: '📲', text: () => 'Выложить моушен-ролик в Instagram и TikTok', skip: (d) => ![1, 3, 5].includes(d.getDay()) }
 ];
 
 // Цели недели: считаются по отметкам дней с понедельника.
 export const WEEKLY = [
   { id: 'train', icon: '🏋️‍♀️', text: 'Зал', need: 2 },
   { id: 'yoga', icon: '🧘‍♀️', text: 'Йога или прогулка', need: 1 },
-  { id: 'talk', icon: '💬', text: 'Разговорная практика (казахский)', need: 1 }
+  { id: 'talk', icon: '💬', text: 'Разговорная практика (казахский)', need: 1 },
+  { id: 'reels', icon: '🎬', text: 'Рабочий день: 3 моушен-ролика для Instagram', need: 1 }
 ];
 
 // Каждый месяц: тема рисования по шагам и тема Figma.
