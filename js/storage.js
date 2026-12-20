@@ -94,7 +94,7 @@ export const exportData = () => JSON.stringify(state, null, 2);
 
 export function importData(json) {
   const data = JSON.parse(json);
-  if (!data || typeof data !== 'object' || !data.days) throw new Error('Это не файл Mira');
+  if (!data || typeof data !== 'object' || !data.days) throw new Error('Это не файл Bloomy');
   state = merge(data);
   save();
 }
