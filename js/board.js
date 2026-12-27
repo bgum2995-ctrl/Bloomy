@@ -12,13 +12,13 @@ const TILES = [
   { id: 'money', icon: '💰', name: 'Деньги', text: 'Копилки и накопления на год.' }
 ];
 
-// Широкие плитки, чтобы 10 штук ровно легли в сетку 3 × 4.
-const WIDE = ['health', 'money'];
+// Широкая плитка, чтобы 11 штук ровно легли в сетку 3 × 4.
+const WIDE = ['health'];
 
 const BG = {
   health: ['#fde4ec', '#f4a6bd'], care: ['#fff0f6', '#f7b6d2'], art: ['#fff4d6', '#ffc49b'],
   print: ['#e4f1fb', '#9cc9ee'], figma: ['#efe8fa', '#c9b6e8'], work: ['#e3f3e7', '#a8d5b4'],
-  lang: ['#e4f1fb', '#c9b6e8'], drive: ['#e3f3e7', '#9cc9ee'], fun: ['#ffeadb', '#f4a6bd'], money: ['#fff4d6', '#a8d5b4']
+  lang: ['#e4f1fb', '#c9b6e8'], drive: ['#e3f3e7', '#9cc9ee'], blog: ['#fff0f6', '#ffc49b'], fun: ['#ffeadb', '#f4a6bd'], money: ['#fff4d6', '#a8d5b4']
 };
 
 // Картинки держим в памяти как object URL, чтобы экран рисовался сразу.
@@ -103,6 +103,7 @@ function stats(id) {
   if (id === 'lang') return `В этом месяце: английский ${monthCount('en', month)} дн., казахский ${monthCount('kz', month)} дн.`;
   if (id === 'health') return `В этом месяце: зал ${monthCount('train', month)}, йога/прогулки ${monthCount('yoga', month)}`;
   if (id === 'work') return `Ролики выложены в этом месяце: ${monthCount('reel', month)}`;
+  if (id === 'blog') return `Постов в личном блоге в этом месяце: ${monthCount('blog', month)}`;
   return '';
 }
 
