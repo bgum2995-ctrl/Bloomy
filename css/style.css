@@ -547,3 +547,5 @@ body.onboarding .view { padding-bottom: 24px; }
 .wish-month { display: block; font-size: 12px; color: var(--muted); }
 .wish-body .row { margin-top: 12px; }
 .wish.wide { grid-column: span 2; aspect-ratio: auto; transform: none !important; }
+.recalc { display: block; font-size: 11px; color: #8a72b8; font-weight: 700; }
+.task-text .recalc { display: inline; font-weight: 600; }
