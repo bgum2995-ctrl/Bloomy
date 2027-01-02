@@ -22,15 +22,58 @@ const extraTo = (id) => M().freelance.filter((f) => f.to === id).reduce((s, f) =
 // Проценты по депозиту: interest [{ id, date, fund, amount }]
 const interestOf = (id) => (M().interest || []).filter((x) => x.fund === id);
 
+// Пересчёт плана: когда копилке хватает (проценты, фриланс), её оставшиеся взносы
+// уменьшаются, а освободившиеся деньги того же месяца идут в другие копилки по порядку.
+// Сохранённый план не меняется — считаем «фактический» план на лету.
+// Отмеченные («отложено») месяцы — это факт, их суммы не трогаем.
+function effPlan() {
+  const { funds } = M();
+  const base = (f) => f.start + extraTo(f.id) + interestOf(f.id).reduce((s, x) => s + x.amount, 0);
+  const need = {};
+  funds.forEach((f) => {
+    const saved = KEYS.filter((k) => isSaved(k, f.id)).reduce((s, k) => s + amount(k, f.id), 0);
+    need[f.id] = Math.max(0, f.target - base(f) - saved);
+  });
+  const plan = {};
+  const free = {};
+  KEYS.forEach((k) => {
+    plan[k] = {};
+    let pool = 0;
+    // сначала каждая копилка берёт свой взнос, но не больше, чем ей осталось
+    funds.forEach((f) => {
+      if (isSaved(k, f.id)) { plan[k][f.id] = amount(k, f.id); return; }
+      const want = amount(k, f.id);
+      const take = Math.min(want, need[f.id]);
+      plan[k][f.id] = take;
+      need[f.id] -= take;
+      pool += want - take;
+    });
+    // остаток месяца — в копилки, которым ещё не хватает, по порядку списка
+    funds.forEach((f) => {
+      if (!pool || isSaved(k, f.id) || !need[f.id]) return;
+      const add = Math.min(pool, need[f.id]);
+      plan[k][f.id] += add;
+      need[f.id] -= add;
+      pool -= add;
+    });
+    if (pool) free[k] = pool;
+  });
+  return { plan, free, base };
+}
+
 // Сколько сейчас в копилке и сколько будет по плану к декабрю.
-export function fundState(f) {
+export function fundState(f, ep = effPlan()) {
   const savedSum = KEYS.filter((k) => isSaved(k, f.id)).reduce((s, k) => s + amount(k, f.id), 0);
-  const plannedSum = KEYS.reduce((s, k) => s + amount(k, f.id), 0);
+  const plannedSum = KEYS.reduce((s, k) => s + (ep.plan[k][f.id] || 0), 0);
   const extra = extraTo(f.id);
   const interest = interestOf(f.id).reduce((s, x) => s + x.amount, 0);
   const have = f.start + savedSum + extra + interest;
   const byDec = f.start + plannedSum + extra + interest;
-  return { have, byDec, left: Math.max(0, f.target - have), gap: Math.max(0, f.target - byDec), extra, interest };
+  // месяц, когда копилка закроется по плану
+  let run = f.start + extra + interest;
+  let closeMonth = run >= f.target ? -1 : null;
+  KEYS.forEach((k, i) => { run += ep.plan[k][f.id] || 0; if (closeMonth === null && run >= f.target) closeMonth = i; });
+  return { have, byDec, left: Math.max(0, f.target - have), gap: Math.max(0, f.target - byDec), extra, interest, closeMonth };
 }
 
 // Месяц плана: до 2027 года показываем январь.
@@ -39,6 +82,14 @@ const curIndex = () => (new Date().getFullYear() < YEAR ? 0 : new Date().getMont
 const allFunds = () => Object.fromEntries(M().funds.map((f) => [f.id, true]));
 
 function setSaved(k, id, on) {
+  if (on) {
+    // фиксируем пересчитанную сумму как факт
+    const ep = effPlan().plan[k];
+    const ids = id ? [id] : M().funds.map((f) => f.id);
+    const row = { ...M().plan[k] };
+    ids.forEach((x) => { row[x] = ep[x] || 0; });
+    save({ plan: { ...M().plan, [k]: row } });
+  }
   const all = { ...M().saved };
   let month = all[k] === true ? allFunds() : { ...all[k] };
   if (id) {
@@ -55,15 +106,18 @@ export function savingDue() {
   const now = new Date();
   if (now.getFullYear() !== YEAR) return null;
   const k = mk(now.getMonth());
-  const sum = M().funds.filter((f) => !isSaved(k, f.id)).reduce((s, f) => s + amount(k, f.id), 0);
+  const ep = effPlan().plan[k];
+  const sum = M().funds.filter((f) => !isSaved(k, f.id)).reduce((s, f) => s + (ep[f.id] || 0), 0);
   return sum ? { month: MONTHS[now.getMonth()], sum } : null;
 }
 
 const bar = (have, goal) => `<div class="progress"><span style="width:${pct(have, goal)}%"></span></div>`;
 
 const editList = (key, items, fields, row) => `
-  ${items.length ? `<ul class="list plain">${items.map((it) => `
-    <li><span>${row(it)}</span><button class="icon-btn" data-del="${key}:${it.id}" aria-label="Удалить">✕</button></li>`).join('')}</ul>` : ''}
+  ${items.length ? `<ul class="list plain">${items.map((it, i) => `
+    <li><span>${key === 'funds' ? `${i + 1}. ` : ''}${row(it)}</span><span class="li-actions">
+      ${key === 'funds' && i ? `<button class="icon-btn" data-up="${it.id}" aria-label="Выше в очереди" title="Выше в очереди">↑</button>` : ''}
+      <button class="icon-btn" data-del="${key}:${it.id}" aria-label="Удалить">✕</button></span></li>`).join('')}</ul>` : ''}
   <form class="ob-add money-add" data-list="${key}">
     ${fields.map(([name, ph, isNum]) => `<input name="${name}" placeholder="${ph}" ${isNum ? 'inputmode="numeric"' : 'maxlength="60"'} required autocomplete="off">`).join('')}
     <button class="btn primary" type="submit" aria-label="Добавить">+</button>
@@ -101,9 +155,11 @@ export function renderMoney(root) {
     return funds.find((x) => x.id === to)?.name || 'по порядку';
   };
 
-  const monthRows = funds.filter((f) => amount(ck, f.id));
-  const monthTotal = monthRows.reduce((s, f) => s + amount(ck, f.id), 0);
-  const monthDone = monthRows.filter((f) => isSaved(ck, f.id)).reduce((s, f) => s + amount(ck, f.id), 0);
+  const ep = effPlan();
+  const eff = (k, id) => ep.plan[k][id] || 0;
+  const monthRows = funds.filter((f) => eff(ck, f.id));
+  const monthTotal = monthRows.reduce((s, f) => s + eff(ck, f.id), 0);
+  const monthDone = monthRows.filter((f) => isSaved(ck, f.id)).reduce((s, f) => s + eff(ck, f.id), 0);
 
   root.innerHTML = `
     <section class="card private">🔒 Суммы хранятся только на этом телефоне. Не забывай делать резервную копию в «Ещё».</section>
@@ -114,14 +170,15 @@ export function renderMoney(root) {
         <ul class="tasks">${monthRows.map((f) => `
           <li><button class="task ${isSaved(ck, f.id) ? 'done' : ''}" data-save="${ck}:${f.id}" aria-pressed="${isSaved(ck, f.id)}">
             <span class="check"></span>
-            <span class="task-text"><b>${fmt(amount(ck, f.id))} ₸</b> → ${esc(f.name)}</span>
+            <span class="task-text"><b>${fmt(eff(ck, f.id))} ₸</b> → ${esc(f.name)}${eff(ck, f.id) !== amount(ck, f.id) ? ` <small class="recalc">пересчитано, было ${fmt(amount(ck, f.id))}</small>` : ''}</span>
           </button></li>`).join('')}</ul>
+        ${ep.free[ck] ? `<p class="small-note">Свободно в этом месяце: <b>${fmt(ep.free[ck])} ₸</b> — всем копилкам уже хватает, можно добавить новую цель.</p>` : ''}
         ${monthDone >= monthTotal ? '<p class="all-done">Всё отложено в этом месяце 🎉</p>' : '<p class="swap-note">Нажми, когда перевела</p>'}`
         : `<p>${funds.length ? 'На этот месяц плана нет — впиши суммы в «План по месяцам».' : 'Сначала добавь копилки в «План по месяцам» → «Настроить копилки».'}</p>`}
     </section>
 
     ${funds.map((f) => {
-      const s = fundState(f);
+      const s = fundState(f, ep);
       return `
         <section class="card fund">
           <div class="checklist-head"><h2>${esc(f.name)}</h2><span class="counter">${pct(s.have, f.target)}%</span></div>
@@ -131,7 +188,7 @@ export function renderMoney(root) {
             <div><b>${fmt(f.target)}</b><small>цель</small></div>
             <div><b>${fmt(s.left)}</b><small>осталось</small></div>
           </div>
-          <p class="small-note">${s.gap ? `По плану к декабрю ${fmt(s.byDec)} — не хватает ${fmt(s.gap)}` : 'План закрывает цель 🎯'}${s.extra ? ` · с фриланса +${fmt(s.extra)}` : ''}${s.interest ? ` · проценты +${fmt(s.interest)}` : ''}</p>
+          <p class="small-note">${s.gap ? `По плану к декабрю ${fmt(s.byDec)} — не хватает ${fmt(s.gap)}` : `Закроется в ${s.closeMonth === -1 ? 'уже сейчас' : IN_MONTH[s.closeMonth]} 🎯`}${s.extra ? ` · с фриланса +${fmt(s.extra)}` : ''}${s.interest ? ` · проценты +${fmt(s.interest)}` : ''}</p>
           <details class="month" data-k="int-${f.id}"><summary><b>% Проценты капнули</b></summary>
             <form class="ob-add money-add" data-int="${f.id}">
               <input name="amount" inputmode="numeric" placeholder="Сумма, ₸" required>
@@ -147,6 +204,7 @@ export function renderMoney(root) {
       <h2>План по месяцам</h2>
       ${funds.length ? `
         <p>Впиши, сколько и куда откладывать. Галочка — месяц отложен целиком.</p>
+        <p class="small-note">Когда капают проценты или приходит фриланс, план пересчитывается сам: копилка закрывается раньше, а лишнее уходит в следующую по списку (→ новая сумма).</p>
         <div class="table-wrap">
           <table class="table money-table">
             <thead><tr><th></th><th>Месяц</th>${funds.map((f) => `<th>${esc(f.name)}</th>`).join('')}</tr></thead>
@@ -159,13 +217,14 @@ export function renderMoney(root) {
                 <tr class="${all ? 'is-saved' : ''} ${i === ci ? 'is-current' : ''}">
                   <td><input type="checkbox" data-month="${k}" ${all ? 'checked' : ''} aria-label="Отложено: ${name}"></td>
                   <td>${name}</td>
-                  ${funds.map((f) => `<td><input class="cell ${isSaved(k, f.id) ? 'saved' : ''}" inputmode="numeric" data-cell="${k}:${f.id}" value="${amount(k, f.id) ? fmt(amount(k, f.id)) : ''}" placeholder="—" aria-label="${name}, ${esc(f.name)}"></td>`).join('')}
+                  ${funds.map((f) => `<td><input class="cell ${isSaved(k, f.id) ? 'saved' : ''}" inputmode="numeric" data-cell="${k}:${f.id}" value="${amount(k, f.id) ? fmt(amount(k, f.id)) : ''}" placeholder="—" aria-label="${name}, ${esc(f.name)}">${!isSaved(k, f.id) && eff(k, f.id) !== amount(k, f.id) ? `<small class="recalc">→ ${fmt(eff(k, f.id))}</small>` : ''}</td>`).join('')}
                 </tr>`;
               }).join('')}
             </tbody>
           </table>
         </div>` : '<p>Появится, когда добавишь копилки.</p>'}
       <details class="month" data-k="funds" ${funds.length ? '' : 'open'}><summary><b>Настроить копилки</b></summary>
+        <p class="small-note">Порядок — это очередь: лишние деньги сначала идут в копилку выше. ↑ — поднять.</p>
         ${editList('funds', funds, LISTS.funds, (f) => `${esc(f.name)} <small>· было ${fmt(f.start)} → цель ${fmt(f.target)}</small>`)}
       </details>
     </section>
@@ -232,6 +291,16 @@ export function renderMoney(root) {
       LISTS[key].forEach(([name, , isNum]) => { item[name] = isNum ? num(form[name].value) : form[name].value.trim(); });
       if (!item.name) return;
       save({ [key]: [...M()[key], item] });
+      rerender();
+    };
+  });
+
+  root.querySelectorAll('[data-up]').forEach((b) => {
+    b.onclick = () => {
+      const list = [...M().funds];
+      const i = list.findIndex((f) => f.id === b.dataset.up);
+      if (i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      save({ funds: list });
       rerender();
     };
   });

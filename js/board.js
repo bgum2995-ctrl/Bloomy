@@ -44,7 +44,7 @@ function progress(id) {
   if (id === 'money') {
     const funds = get('money').funds;
     if (!funds.length) return { pct: 0, label: 'добавь копилки' };
-    const s = funds.map(fundState);
+    const s = funds.map((f) => fundState(f));
     const have = s.reduce((a, x) => a + x.have, 0);
     const target = funds.reduce((a, f) => a + f.target, 0);
     const pct = target ? Math.min(100, Math.round((have / target) * 100)) : 0;
